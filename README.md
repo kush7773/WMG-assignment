@@ -1,6 +1,6 @@
 # Campus Learning Resource Booking and Analytics System
 
-**[View the WMG Spaces interface on GitHub](https://github.com/kush7773/WMG-assignment/blob/main/web/index.html)** · **[Browse the full project](https://github.com/kush7773/WMG-assignment)**
+**[Open the online WMG Spaces demo](https://kush7773.github.io/WMG-assignment/)** · **[View the interface source](https://github.com/kush7773/WMG-assignment/blob/main/web/index.html)** · **[Browse the full project](https://github.com/kush7773/WMG-assignment)**
 
 To use the working booking interface, clone this repository and run:
 
@@ -8,7 +8,7 @@ To use the working booking interface, clone this repository and run:
 python3 web_app.py --sample-data
 ```
 
-Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) on the same computer and sign in with one of the sample accounts below. The GitHub link shows the source; the interactive booking features run through the Python server and SQLite database.
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) on the same computer and sign in with one of the sample accounts below. The online demo is a public, static interface using sample data for viewing and navigation. The Python server and SQLite database provide the working booking features.
 
 This is a complete Python prototype for the standard project scenario in Programming for Artificial Intelligence WM9QF-15. It uses Python functions, classes and composition, SQLite/SQL, exception handling, file operations, and unittest. The application has a command-line menu, exports charts as PNG files, and generates HTML reports with data tables.
 
