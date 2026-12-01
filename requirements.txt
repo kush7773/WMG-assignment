@@ -1,0 +1,3 @@
+# Core application and unittest use Python's standard library.
+# Matplotlib is required only for chart/report generation.
+matplotlib>=3.8,<4

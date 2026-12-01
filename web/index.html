@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#241626">
+  <meta name="description" content="WMG Spaces is a University of Warwick student project for finding and booking shared campus resources.">
+  <title>WMG Spaces — University of Warwick</title>
+  <link rel="preload" href="/assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/wmg-naic-detail.webp" as="image">
+  <link rel="preload" href="/assets/wmg-naic-exterior.webp" as="image">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="campus-backdrop" class="campus-backdrop" aria-hidden="true">
+    <div class="campus-layer is-active" data-scene="naic"><div class="campus-image"></div></div>
+    <div class="campus-layer" data-scene="imc"><div class="campus-image"></div></div>
+    <div class="campus-layer" data-scene="idl"><div class="campus-image"></div></div>
+    <div class="campus-layer" data-scene="mec"><div class="campus-image"></div></div>
+    <div class="campus-layer" data-scene="eic"><div class="campus-image"></div></div>
+    <div class="campus-backdrop-shade"></div>
+  </div>
+  <div id="auth" class="auth-shell">
+    <div class="auth-intro">
+      <div class="auth-photo" aria-hidden="true"></div><div class="auth-vignette" aria-hidden="true"></div>
+      <div class="auth-wordmark"><img class="wmg-logo" src="/assets/wmg-logo-dark.svg" alt="WMG, The University of Warwick" width="162" height="48"><span class="brand-divider"></span><span class="brand-caption">SPACE SYSTEM<br>UNIVERSITY OF WARWICK</span></div>
+      <div class="auth-copy"><p class="overline">WMG · UNIVERSITY OF WARWICK</p><h1>Make room<br>for <em>what’s next.</em></h1><p>One place to discover space, coordinate people and keep ideas moving.</p><div class="auth-location"><span class="location-dot"></span> COVENTRY, UNITED KINGDOM</div></div>
+    </div>
+    <form id="login-form" class="auth-card">
+      <p class="overline">THE SPACE SYSTEM / 01</p>
+      <h2>Your campus,<br>ready when you are.</h2>
+      <p class="auth-subtitle">Sign in to find available spaces and manage reservations.</p>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter your username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+      <button class="button primary full" type="submit">Sign in</button>
+      <p id="login-error" class="form-error" role="alert"></p>
+    </form>
+  </div>
+
+  <div id="app" class="app-layout" hidden>
+    <aside class="sidebar">
+      <div class="brand"><img class="wmg-logo" src="/assets/wmg-logo-dark.svg" alt="WMG, The University of Warwick" width="162" height="48"><span class="brand-divider"></span><span class="brand-caption">SPACES<br>WARWICK</span></div>
+      <button id="mobile-logout" class="mobile-logout" type="button" aria-label="Sign out">Sign out <span aria-hidden="true">↗</span></button>
+      <nav class="tabs" aria-label="Workspace navigation">
+        <span id="nav-glider" class="nav-glider" aria-hidden="true"></span>
+        <button class="tab active" data-view="overview" type="button"><span class="nav-icon" aria-hidden="true">▦</span> Overview</button>
+        <button class="tab" data-view="bookings" type="button"><span class="nav-icon" aria-hidden="true">▤</span> Bookings</button>
+        <button class="tab" data-view="resources" type="button"><span class="nav-icon" aria-hidden="true">◫</span> Resources</button>
+        <button class="tab" data-view="availability" type="button"><span class="nav-icon" aria-hidden="true">◷</span> Availability</button>
+        <button class="tab" data-view="analytics" type="button"><span class="nav-icon" aria-hidden="true">◧</span> Insights</button>
+        <button class="tab" data-view="activity" type="button"><span class="nav-icon" aria-hidden="true">☷</span> Activity</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-feature"><span class="feature-label">CAMPUS COLLECTION</span><p><strong id="sidebar-resource-count">—</strong><span>active resources</span></p><button type="button" data-go="resources">View resources</button><small>Student project · sample data</small></div>
+      <div class="sidebar-foot"><span class="sidebar-avatar" id="actor-initials"></span><div><strong id="actor-label"></strong><span id="actor-role"></span></div><button id="logout" class="logout-button" type="button" title="Sign out" aria-label="Sign out">⏻</button></div>
+    </aside>
+    <div class="app-main">
+    <div class="scene-caption" aria-hidden="true"><span>WMG / CAMPUS WALK</span><strong id="scene-caption-name">PROF. LORD BHATTACHARYYA BUILDING</strong><i></i></div>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="breadcrumb"><span>WMG Spaces</span><span class="breadcrumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-right"><span id="today-label"></span><button id="top-new-booking" class="button primary compact" type="button">New booking</button></div>
+      </div>
+    </header>
+    <div class="page-shell">
+      <main>
+        <section id="overview-view" class="view">
+          <div class="overview-hero"><div class="hero-photo" aria-hidden="true"></div><div class="hero-shade" aria-hidden="true"></div><div class="hero-copy"><p class="overline"><span class="live-signal"></span> WMG / UNIVERSITY OF WARWICK</p><h1 id="overview-greeting">Good to see you.</h1><p>Find a space, check its availability and make a booking.</p><div class="hero-actions"><button class="button lime" type="button" data-go="availability">Find an open time</button><button class="hero-link" type="button" data-go="bookings">View bookings</button></div></div><span class="hero-scroll-cue" aria-hidden="true">EXPLORE THE CAMPUS <i></i></span></div>
+          <div class="section-title"><div><h2>Today at WMG</h2></div><span id="overview-date" class="section-date"></span></div>
+          <div id="overview-metrics" class="overview-metrics" aria-live="polite"></div>
+          <div class="overview-grid"><section class="panel overview-bookings"><div class="panel-heading"><div><h2>Bookings today</h2></div><button class="subtle-link" type="button" data-go="bookings">See all bookings</button></div><div id="overview-booking-list" class="overview-booking-list" aria-live="polite"></div></section><section class="overview-aside"><div class="quick-card"><div><h2>Need a room?</h2><p>Check open time slots and reserve a resource in a few steps.</p></div><button class="quick-action" type="button" data-go="availability">Find a time</button></div><div id="overview-availability" class="panel availability-summary" aria-live="polite"></div></section></div>
+          <section class="campus-story" aria-labelledby="campus-story-title"><div class="story-intro"><h2 id="campus-story-title">Built for the<br><em>next idea.</em></h2><p>From shared project rooms to specialist facilities, WMG’s Warwick campus is designed for collaboration. Explore what’s available and book the time you need.</p><button class="story-link" type="button" data-go="resources">Explore resources</button></div><div class="story-image story-image-main"><img src="/assets/wmg-naic-detail.webp" alt="Professor Lord Bhattacharyya Building at WMG, University of Warwick" loading="lazy"><span>PROF. LORD BHATTACHARYYA BUILDING</span></div><div class="story-image story-image-secondary"><img src="/assets/wmg-imc.webp" alt="International Manufacturing Centre at WMG, University of Warwick" loading="lazy"><span>INTERNATIONAL MANUFACTURING CENTRE</span></div></section>
+        </section>
+        <section id="bookings-view" class="view">
+          <div class="page-heading"><div><p class="overline">RESERVATIONS</p><h1>Bookings</h1><p>Plan, manage and track reservations in one place.</p></div><span class="heading-monogram" aria-hidden="true">B.</span></div>
+          <div class="booking-grid">
+            <section class="panel form-panel" aria-labelledby="booking-form-title">
+              <div class="panel-heading"><div><p class="overline">MAKE A RESERVATION</p><h2 id="booking-form-title">New booking</h2></div></div><p class="panel-intro">Choose a person, resource and time. Availability is checked when you save.</p>
+              <div id="booking-success" class="booking-success" role="status" hidden></div>
+              <form id="booking-form">
+                <label for="booking-user">Booked for</label><select id="booking-user" required></select>
+                <label for="booking-resource">Resource</label><select id="booking-resource" required></select>
+                <label for="booking-date">Date</label><input id="booking-date" type="date" required>
+                <div class="two-fields"><div><label for="booking-start">From</label><input id="booking-start" type="time" required></div><div><label for="booking-end">To</label><input id="booking-end" type="time" required></div></div>
+                <label for="booking-reason">Purpose</label><textarea id="booking-reason" rows="3" maxlength="500" placeholder="How will this resource be used?" required></textarea>
+                <button id="booking-submit" class="button primary full" type="submit">Create booking</button>
+                <button id="cancel-edit" class="button secondary full" type="button" hidden>Cancel edit</button>
+              </form>
+            </section>
+            <section class="panel list-panel" aria-labelledby="booking-list-title">
+              <div class="panel-heading"><div><p class="overline">BOOKING DIRECTORY</p><h2 id="booking-list-title">All reservations</h2></div><span id="booking-count" class="count"></span></div>
+              <form id="filters" class="filters">
+                <div><label for="filter-from">From</label><input id="filter-from" type="date"></div>
+                <div><label for="filter-to">To</label><input id="filter-to" type="date"></div>
+                <div><label for="filter-resource">Resource</label><select id="filter-resource"><option value="">All resources</option></select></div>
+                <div><label for="filter-status">Status</label><select id="filter-status"><option value="">All statuses</option><option>confirmed</option><option>completed</option><option>cancelled</option></select></div>
+                <div class="keyword-field"><label for="filter-keyword">Search</label><input id="filter-keyword" type="search" placeholder="Resource or purpose"></div>
+                <div><label for="filter-sort">Sort by</label><select id="filter-sort"><option value="date_desc">Newest first</option><option value="date">Oldest first</option><option value="resource">Resource name</option></select></div>
+                <button class="button secondary" type="submit">Apply filters</button><button id="clear-filters" class="button quiet" type="button">Reset</button>
+              </form>
+              <div id="booking-list" class="booking-list" aria-live="polite"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="resources-view" class="view" hidden>
+          <div class="page-heading"><div><p class="overline">THE COLLECTION</p><h1>Resources</h1><p>Explore spaces and equipment available to your campus community.</p></div><span class="heading-monogram" aria-hidden="true">R.</span></div>
+          <div class="resource-toolbar"><div><label for="resource-type">Browse by type</label><select id="resource-type"><option value="">All types</option></select></div><span id="resource-total" class="resource-total"></span></div>
+          <div id="resource-grid" class="resource-grid" aria-live="polite"></div>
+        </section>
+
+        <section id="availability-view" class="view" hidden>
+          <div class="page-heading"><div><p class="overline">FIND YOUR MOMENT</p><h1>Availability</h1><p>See open one-hour slots, then move straight into a booking.</p></div><span class="heading-monogram" aria-hidden="true">A.</span></div>
+          <section class="panel availability-panel">
+            <div class="panel-heading"><div><p class="overline">SPACE FINDER</p><h2>Find an open time</h2></div><span class="hours-label">09:00 — 18:00</span></div>
+            <form id="availability-form" class="availability-form">
+              <div><label for="availability-resource">Resource</label><select id="availability-resource" required></select></div>
+              <div><label for="availability-date">Date</label><input id="availability-date" type="date" required></div>
+              <button class="button primary" type="submit">Check times</button>
+            </form>
+            <div id="availability-result" aria-live="polite"></div>
+          </section>
+          <p class="footnote">Slots are suggestions. Your reservation is confirmed only after the live conflict check succeeds.</p>
+        </section>
+
+        <section id="analytics-view" class="view" hidden>
+          <div class="page-heading"><div><p class="overline">BETTER DECISIONS</p><h1>Insights</h1><p>Understand demand and see how campus resources are being booked.</p></div><span class="heading-monogram" aria-hidden="true">I.</span></div>
+          <form id="analytics-form" class="report-controls"><div><label for="report-from">From</label><input id="report-from" type="date" required></div><div><label for="report-to">To</label><input id="report-to" type="date" required></div><button class="button primary" type="submit">Update report</button></form>
+          <div id="analytics-result" aria-live="polite"></div>
+          <p class="footnote">These figures show scheduled demand. They do not measure attendance or actual utilisation.</p>
+        </section>
+
+        <section id="activity-view" class="view" hidden>
+          <div class="page-heading"><div><p class="overline">ACCOUNTABILITY</p><h1>Activity</h1><p>A record of changes made to bookings.</p></div><span class="heading-monogram" aria-hidden="true">L.</span></div>
+          <section class="panel activity-panel"><div class="panel-heading"><div><h2>Recent events</h2><p>Creates, updates, status changes and deletions.</p></div><button id="refresh-activity" class="button secondary" type="button">Refresh</button></div><div id="activity-list" aria-live="polite"></div></section>
+        </section>
+      </main>
+    </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
