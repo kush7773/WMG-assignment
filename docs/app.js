@@ -116,6 +116,10 @@ function toast(message, error = false) {
 
 function showLogin() {
   state.actor = null;
+  state.resources = [];
+  state.users = [];
+  state.bookings = [];
+  resetBookingForm();
   $('app').hidden = true;
   $('auth').hidden = false;
   $('username').value = '';
@@ -203,6 +207,7 @@ let viewAnimation;
 async function activate(view, { animateView = true } = {}) {
   const next = $(`${view}-view`);
   if (!next) return;
+  dismissBookingSuccess();
   const generation = ++navigationGeneration;
   const current = document.querySelector('.view:not([hidden])');
   viewAnimation?.cancel();
@@ -341,9 +346,13 @@ async function loadActivity() {
   }).join('') : '<div class="empty">No changes have been recorded yet.</div>';
 }
 
+function dismissBookingSuccess() {
+  $('booking-success').hidden = true;
+}
+
 function resetBookingForm() {
   state.editing = null;
-  $('booking-success').hidden = true;
+  dismissBookingSuccess();
   $('booking-form-title').textContent = 'New booking';
   $('booking-submit').textContent = 'Create booking';
   $('cancel-edit').hidden = true;
@@ -351,6 +360,7 @@ function resetBookingForm() {
 }
 
 function editBooking(booking) {
+  dismissBookingSuccess();
   state.editing = booking.booking_id;
   $('booking-form-title').textContent = `Edit booking #${booking.booking_id}`;
   $('booking-submit').textContent = 'Save changes';
@@ -417,6 +427,7 @@ async function saveBooking(event) {
 async function bookingAction(event) {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
+  dismissBookingSuccess();
   const id = Number(button.dataset.id);
   const booking = state.bookings.find((item) => item.booking_id === id);
   if (!booking) return;
@@ -527,13 +538,21 @@ for (const button of [$('logout'), $('mobile-logout')]) {
   button.addEventListener('click', () => signOut().catch((error) => toast(error.message, true)));
 }
 $('booking-form').addEventListener('submit', saveBooking);
+$('booking-form').addEventListener('input', dismissBookingSuccess);
+$('booking-form').addEventListener('change', dismissBookingSuccess);
 $('booking-success').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-spotlight]');
-  if (button) spotlightBooking(Number(button.dataset.spotlight));
+  if (button) {
+    spotlightBooking(Number(button.dataset.spotlight));
+    dismissBookingSuccess();
+  }
 });
 $('cancel-edit').addEventListener('click', resetBookingForm);
-$('filters').addEventListener('submit', (event) => { event.preventDefault(); loadBookings().catch((error) => toast(error.message, true)); });
+$('filters').addEventListener('input', dismissBookingSuccess);
+$('filters').addEventListener('change', dismissBookingSuccess);
+$('filters').addEventListener('submit', (event) => { event.preventDefault(); dismissBookingSuccess(); loadBookings().catch((error) => toast(error.message, true)); });
 $('clear-filters').addEventListener('click', () => {
+  dismissBookingSuccess();
   for (const id of ['filter-from', 'filter-to', 'filter-resource', 'filter-status', 'filter-keyword']) $(id).value = '';
   $('filter-sort').value = 'date_desc';
   loadBookings().catch((error) => toast(error.message, true));
