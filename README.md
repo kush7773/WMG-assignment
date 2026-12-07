@@ -1,6 +1,6 @@
 # Campus Learning Resource Booking and Analytics System
 
-**[Open the online WMG Spaces demo](https://kush7773.github.io/WMG-assignment/?v=f2fc5ba)** · **[View the interface source](https://github.com/kush7773/WMG-assignment/blob/main/web/index.html)** · **[Browse the full project](https://github.com/kush7773/WMG-assignment)**
+**[Open the online WMG Spaces demo](https://kush7773.github.io/WMG-assignment/?v=e4ccf65)** · **[View the interface source](https://github.com/kush7773/WMG-assignment/blob/main/web/index.html)** · **[Browse the full project](https://github.com/kush7773/WMG-assignment)**
 
 To use the working booking interface, clone this repository and run:
 
