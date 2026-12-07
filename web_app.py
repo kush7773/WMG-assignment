@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from campus_booking.analytics import AnalyticsService
 from campus_booking.auth import AuthService
 from campus_booking.database import Database
+from campus_booking.exports import bookings_csv_text
 from campus_booking.errors import (AuthenticationError, BookingError, ConflictError,
                                    NotFoundError, PermissionDenied, ValidationError)
 from campus_booking.rules import parse_date, positive_id
@@ -27,6 +28,8 @@ STATIC = ROOT / 'web'
 COOKIE = 'campus_session'
 OPERATORS = ('admin', 'staff')
 READ_REPORTS = ('admin', 'staff', 'viewer')
+SIGNED_IN = READ_REPORTS + ('student',)
+BOOKERS = OPERATORS + ('student',)
 BOOKING_PATH = re.compile(r'^/api/bookings/([1-9][0-9]*)(?:/(status))?$')
 
 
@@ -40,7 +43,7 @@ def make_handler(database):
             # Keep request paths and query text out of the demo console.
             pass
 
-        def _send(self, status, body, *, content_type='application/json; charset=utf-8', cookie=None):
+        def _send(self, status, body, *, content_type='application/json; charset=utf-8', cookie=None, headers=None):
             if isinstance(body, (dict, list)):
                 body = json.dumps(body, ensure_ascii=False).encode('utf-8')
             elif isinstance(body, str):
@@ -53,6 +56,8 @@ def make_handler(database):
             self.send_header('Content-Security-Policy', "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
             if cookie is not None:
                 self.send_header('Set-Cookie', cookie)
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
 
@@ -106,6 +111,13 @@ def make_handler(database):
             except KeyError as error:
                 raise ValidationError(f'Missing booking field: {error.args[0]}.') from error
 
+        def _directory(self):
+            with database.connection() as connection:
+                return {'departments': [dict(row) for row in connection.execute(
+                            'SELECT department_id, name FROM departments ORDER BY name')],
+                        'courses': [dict(row) for row in connection.execute(
+                            'SELECT course_id, name, department_id FROM courses ORDER BY name')]}
+
         def _availability(self, query):
             resource_id = self._query_id(query, 'resource_id')
             booking_date = query.get('date', [None])[0]
@@ -134,7 +146,7 @@ def make_handler(database):
             query = parse_qs(split.query, keep_blank_values=True)
             if method != 'GET':
                 self._same_origin()
-            if method == 'GET' and path in ('/', '/index.html', '/app.js', '/styles.css'):
+            if method == 'GET' and path in ('/', '/index.html', '/app.js', '/theme.js', '/styles.css'):
                 name = 'index.html' if path == '/' else path.lstrip('/')
                 content_type = ('text/html; charset=utf-8' if name.endswith('.html') else
                                 'text/javascript; charset=utf-8' if name.endswith('.js') else
@@ -147,30 +159,55 @@ def make_handler(database):
             if method == 'POST' and path == '/api/login':
                 data = self._json()
                 token = auth.login(data.get('username'), data.get('password'))
-                actor = auth.require(token, READ_REPORTS)
+                actor = auth.require(token, SIGNED_IN)
                 return self._send(HTTPStatus.OK, {'actor': asdict(actor)},
+                                  cookie=f'{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/')
+            if method == 'GET' and path == '/api/directory':
+                # Public: the sign-up form needs department and course names, nothing personal.
+                return self._send(HTTPStatus.OK, self._directory())
+            if method == 'POST' and path == '/api/register':
+                data = self._json()
+                course = data.get('course_id')
+                token = auth.register(display_name=data.get('display_name'), student_id=data.get('student_id'),
+                                      department_id=data.get('department_id'),
+                                      course_id=None if course in (None, '') else course,
+                                      password=data.get('password'))
+                actor = auth.require(token, SIGNED_IN)
+                return self._send(HTTPStatus.CREATED, {'actor': asdict(actor)},
                                   cookie=f'{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/')
             if method == 'POST' and path == '/api/logout':
                 auth.logout(self._token())
                 return self._send(HTTPStatus.OK, {'ok': True},
                                   cookie=f'{COOKIE}=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/')
             if method == 'GET' and path == '/api/session':
-                return self._send(HTTPStatus.OK, {'actor': asdict(self._actor()),
+                return self._send(HTTPStatus.OK, {'actor': asdict(self._actor(SIGNED_IN)),
                                                  'demo_from': DEMO_FROM, 'demo_to': DEMO_TO})
             if method == 'GET' and path == '/api/resources':
                 return self._send(HTTPStatus.OK, {'resources': bookings.list_resources(self._token())})
             if method == 'GET' and path == '/api/users':
                 return self._send(HTTPStatus.OK, {'users': bookings.list_users(self._token())})
-            if method == 'GET' and path == '/api/bookings':
+            if method == 'GET' and path in ('/api/bookings', '/api/bookings.csv'):
                 def optional(key):
                     return query.get(key, [None])[0] or None
-                results = bookings.search_bookings(self._token(), date_from=optional('date_from'),
-                    date_to=optional('date_to'), resource_id=self._query_id(query, 'resource_id'),
-                    status=optional('status'), keyword=optional('keyword'), sort=optional('sort') or 'date')
+                filters = dict(date_from=optional('date_from'), date_to=optional('date_to'),
+                               resource_id=self._query_id(query, 'resource_id'), status=optional('status'),
+                               keyword=optional('keyword'), sort=optional('sort') or 'date')
+                if path.endswith('.csv'):
+                    # Bulk export of personal booking records is limited to administrators.
+                    self._actor(('admin',))
+                    return self._send(HTTPStatus.OK, bookings_csv_text(bookings, self._token(), **filters),
+                                      content_type='text/csv; charset=utf-8',
+                                      headers={'Content-Disposition': 'attachment; filename="wmg-bookings.csv"'})
+                results = bookings.search_bookings(self._token(), **filters)
                 return self._send(HTTPStatus.OK, {'bookings': [asdict(b) for b in results]})
             if method == 'GET' and path == '/api/availability':
-                self._actor(OPERATORS)
-                return self._send(HTTPStatus.OK, self._availability(query))
+                actor = self._actor(BOOKERS)
+                result = self._availability(query)
+                if actor.role == 'student':
+                    # Students learn that an hour is taken, not whose booking holds it.
+                    for slot in result['slots']:
+                        slot['booking_id'] = None
+                return self._send(HTTPStatus.OK, result)
             if method == 'GET' and path == '/api/analytics':
                 start = query.get('date_from', [DEMO_FROM])[0]
                 end = query.get('date_to', [DEMO_TO])[0]

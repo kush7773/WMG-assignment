@@ -3,6 +3,7 @@ from dataclasses import asdict, fields
 from html import escape
 from pathlib import Path
 import csv
+import io
 import json
 
 from .models import Booking
@@ -15,13 +16,17 @@ def safe_csv_value(value):
     return value
 
 
+def _write_rows(stream, rows, columns):
+    writer = csv.DictWriter(stream, fieldnames=columns)
+    writer.writeheader()
+    writer.writerows({key: safe_csv_value(row.get(key, '')) for key in columns} for row in rows)
+
+
 def write_csv(path, rows, columns):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('w', encoding='utf-8-sig', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=columns)
-        writer.writeheader()
-        writer.writerows({key: safe_csv_value(row.get(key, '')) for key in columns} for row in rows)
+        _write_rows(stream, rows, columns)
     return path
 
 
@@ -30,6 +35,14 @@ def export_bookings(service, token, path, **filters):
     bookings = service.search_bookings(token, **filters)
     columns = [field.name for field in fields(Booking)]
     return write_csv(path, [asdict(booking) for booking in bookings], columns)
+
+
+def bookings_csv_text(service, token, **filters):
+    """The same export as a string, for the web download. A BOM lets Excel read UTF-8."""
+    bookings = service.search_bookings(token, **filters)
+    stream = io.StringIO(newline='')
+    _write_rows(stream, [asdict(booking) for booking in bookings], [field.name for field in fields(Booking)])
+    return '﻿' + stream.getvalue()
 
 
 def save_report(analytics, token, date_from, date_to, folder):

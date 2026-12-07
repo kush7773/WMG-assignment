@@ -10,7 +10,7 @@ def text(value, label, maximum=500):
     if not isinstance(value, str) or not value.strip():
         raise ValidationError(f'{label} must be non-empty text.')
     value = value.strip()
-    if len(value) > maximum or any(ord(char) < 32 for char in value):
+    if len(value) > maximum or any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ValidationError(f'{label} must contain at most {maximum} printable characters.')
     return value
 

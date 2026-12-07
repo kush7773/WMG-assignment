@@ -41,7 +41,7 @@ class BookingRepository:
         clauses, parameters = [], []
         fixed = {'resource_id': 'b.resource_id = ?', 'status': 's.status_name = ?',
                  'department_id': 'u.department_id = ?', 'course_id': 'u.course_id = ?',
-                 'date_from': 'b.booking_date >= ?', 'date_to': 'b.booking_date <= ?'}
+                 'user_id': 'b.user_id = ?', 'date_from': 'b.booking_date >= ?', 'date_to': 'b.booking_date <= ?'}
         for key, clause in fixed.items():
             if filters.get(key) is not None:
                 clauses.append(clause)

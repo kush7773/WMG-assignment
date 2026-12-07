@@ -78,5 +78,58 @@ class WebDemoTests(unittest.TestCase):
                             for event in self.call('/api/audit')[1]['events']))
 
 
+    def raw(self, path):
+        request = Request(self.url + path)
+        try:
+            with self.opener.open(request) as response:
+                return response.status, response.headers, response.read().decode('utf-8')
+        except HTTPError as error:
+            with error:
+                return error.code, error.headers, error.read().decode('utf-8')
+
+    def test_bookings_csv_export_is_admin_only_and_follows_filters(self):
+        self.assertEqual(self.raw('/api/bookings.csv')[0], 401)
+        for role in ('staff', 'viewer'):
+            self.login(role)
+            self.assertEqual(self.raw('/api/bookings.csv')[0], 403)
+            self.call('/api/logout', 'POST', {})
+        self.login('admin')
+        status, headers, body = self.raw('/api/bookings.csv?date_from=2026-11-20&date_to=2026-11-20&sort=date')
+        self.assertEqual(status, 200)
+        self.assertTrue(headers['Content-Type'].startswith('text/csv'))
+        self.assertIn('attachment', headers['Content-Disposition'])
+        self.assertTrue(body.startswith('\ufeffbooking_id,user_id,user_name'))
+        expected = self.call('/api/bookings?date_from=2026-11-20&date_to=2026-11-20')[1]['bookings']
+        self.assertEqual(len(body.strip().splitlines()) - 1, len(expected))
+        self.assertTrue(all('2026-11-20' in line for line in body.strip().splitlines()[1:]))
+        self.assertEqual(self.raw('/api/bookings.csv?status=unknown')[0], 400)
+
+    def test_student_sign_up_and_self_service(self):
+        directory = self.call('/api/directory')[1]
+        self.assertTrue(directory['departments'] and directory['courses'])
+        self.assertNotIn('users', directory)
+        account = {'display_name': 'Riya Patel', 'student_id': 'u2212345', 'department_id': 1,
+                   'course_id': 1, 'password': 'Student-Pass-2026'}
+        status, created = self.call('/api/register', 'POST', account)
+        self.assertEqual((status, created['actor']['role']), (201, 'student'))
+        self.assertEqual(self.call('/api/session')[0], 200)
+        record = {'user_id': 1, 'resource_id': 9, 'booking_date': '2026-11-29',
+                  'start_time': '15:00', 'end_time': '16:00', 'reason': 'Revision'}
+        status, booking = self.call('/api/bookings', 'POST', record)
+        self.assertEqual(status, 201)
+        self.assertEqual(booking['booking']['user_id'], created['actor']['user_id'])
+        self.assertEqual([b['booking_id'] for b in self.call('/api/bookings')[1]['bookings']],
+                         [booking['booking']['booking_id']])
+        slots = self.call('/api/availability?resource_id=9&date=2026-11-29')[1]['slots']
+        self.assertTrue(all(slot['booking_id'] is None for slot in slots))
+        self.assertFalse(slots[6]['available'])
+        self.assertEqual(self.call('/api/analytics')[0], 403)
+        self.assertEqual(self.call('/api/users')[0], 403)
+        self.assertEqual(self.raw('/api/bookings.csv')[0], 403)
+        self.call('/api/logout', 'POST', {})
+        self.assertEqual(self.call('/api/register', 'POST', account)[0], 409)
+        self.assertEqual(self.call('/api/login', 'POST', {'username': '2212345', 'password': account['password']})[0], 200)
+
+
 if __name__ == '__main__':
     unittest.main()
