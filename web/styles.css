@@ -528,3 +528,36 @@ input:focus,select:focus,textarea:focus{border-color:#9d69aa;box-shadow:0 0 0 3p
 .booking-success strong{display:block;margin:.1rem 0 .35rem;color:#f3ffbe;font-size:.89rem}.booking-success p{margin:0 0 .35rem;color:#f0eaf0;font-size:.76rem}.booking-success button{padding:.2rem 0;border:0;border-bottom:1px solid #dcf36d;background:none;color:#dcf36d;font-size:.73rem;font-weight:800}
 @keyframes confirmEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.booking-success{animation:none}}
+
+/* MotionSites-inspired editorial sequence: restrained motion around real campus imagery. */
+.overview-hero .hero-copy>*{animation:heroCopyEnter .72s cubic-bezier(.22,1,.36,1) both}
+.overview-hero .hero-copy>:nth-child(2){animation-delay:.09s}
+.overview-hero .hero-copy>:nth-child(3){animation-delay:.17s}
+.overview-hero .hero-copy>:nth-child(4){animation-delay:.25s}
+@keyframes heroCopyEnter{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.hero-frame{position:absolute;z-index:2;right:clamp(2rem,4vw,4.5rem);top:49%;width:174px;height:200px;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;padding:1rem 0 1rem 1.2rem;border-left:1px solid #ecf5d6ad;color:#f4f5e6;pointer-events:none;animation:heroFrameEnter 1s .35s cubic-bezier(.22,1,.36,1) both}
+.hero-frame span{font-size:.58rem;font-weight:800;letter-spacing:.18em;white-space:nowrap}
+.hero-frame b{font-size:clamp(4rem,5.3vw,6rem);font-weight:500;line-height:.75;letter-spacing:-.09em;color:#e8f99b}
+.hero-frame i{position:absolute;left:-2px;top:0;width:3px;height:100%;background:#dcf36d;transform:scaleY(var(--hero-progress,0));transform-origin:top}
+@keyframes heroFrameEnter{from{opacity:0;transform:translate3d(16px,-46%,0)}to{opacity:1;transform:translate3d(0,-46%,0)}}
+.motion-ready #overview-view [data-motion]{opacity:0;transform:translate3d(0,25px,0);transition:opacity .68s cubic-bezier(.22,1,.36,1),transform .68s cubic-bezier(.22,1,.36,1)}
+.motion-ready #overview-view [data-motion].motion-visible{opacity:1;transform:translate3d(0,0,0)}
+.motion-ready #overview-view .overview-aside[data-motion]{transition-delay:.08s}
+.motion-ready #overview-view .story-image-secondary[data-motion]{transition-delay:.12s}
+.story-rule{display:flex;align-items:center;gap:.8rem;width:min(100%,330px);margin:0 0 2.5rem;color:#e6f799;font-size:.62rem;font-weight:800;letter-spacing:.16em;white-space:nowrap}
+.story-rule i{height:1px;flex:1;background:#e6f799;transform:scaleX(0);transform-origin:left;transition:transform .85s .16s cubic-bezier(.22,1,.36,1)}
+.campus-story.is-in-view .story-rule i{transform:scaleX(1)}
+.story-heading-line{display:block}
+.story-intro h2 em.story-heading-line{display:block;font-style:normal}
+.motion-ready .campus-story .story-heading-line{opacity:0;transform:translate3d(0,22px,0);transition:opacity .75s .14s cubic-bezier(.22,1,.36,1),transform .75s .14s cubic-bezier(.22,1,.36,1)}
+.motion-ready .campus-story .story-heading-line+em{transition-delay:.24s}
+.motion-ready .campus-story.is-in-view .story-heading-line{opacity:1;transform:translate3d(0,0,0)}
+.story-image .story-number{position:absolute;z-index:2;right:1.1rem;top:1rem;color:#fff;font-size:clamp(3rem,5vw,5.8rem);font-weight:600;line-height:1;letter-spacing:-.09em;text-shadow:0 2px 18px #1e0d24a6;opacity:.8}
+.story-image img,.story-image:hover img{transform:scale(1.1) translate3d(0,var(--story-shift,0px),0);transition:filter .5s;filter:saturate(.82)}
+.story-image-secondary img,.story-image-secondary:hover img{transform:scale(1.1) translate3d(0,calc(var(--story-shift,0px) * -1),0)}
+.story-image:hover img{filter:saturate(1.04)}
+.story-image span{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.story-image:hover span{transform:translate3d(0,-4px,0)}
+@media(max-width:1180px){.hero-frame{display:none}}
+@media(max-width:700px){.story-rule{margin-bottom:1.4rem}.story-image .story-number{font-size:3.2rem}}
+@media(prefers-reduced-motion:reduce){.overview-hero .hero-copy>*,.hero-frame{animation:none}.motion-ready #overview-view [data-motion],.motion-ready .campus-story .story-heading-line{opacity:1;transform:none;transition:none}.story-rule i{transform:none;transition:none}.story-image img,.story-image-secondary img,.story-image:hover img,.story-image-secondary:hover img{transform:none;transition:none}.story-image span{transition:none}}

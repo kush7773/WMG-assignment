@@ -574,6 +574,12 @@ function updateScrollScene() {
     if (state.view === 'overview') {
       const heroPhoto = document.querySelector('.hero-photo');
       heroPhoto.style.transform = `scale(${(1 + Math.min(.09, currentY / Math.max(1, innerHeight) * .09)).toFixed(3)})`;
+      const hero = document.querySelector('.overview-hero');
+      hero.style.setProperty('--hero-progress', Math.min(1, currentY / Math.max(1, hero.offsetHeight)).toFixed(3));
+      const story = document.querySelector('.campus-story');
+      const storyRect = story.getBoundingClientRect();
+      const storyProgress = Math.max(0, Math.min(1, (innerHeight - storyRect.top) / (innerHeight + storyRect.height)));
+      story.style.setProperty('--story-shift', `${((storyProgress - .5) * 32).toFixed(1)}px`);
     }
   }
   scrollTicking = false;
@@ -587,12 +593,16 @@ window.addEventListener('resize', updateScrollScene);
 window.addEventListener('resize', updateNavGlider);
 const campusStory = document.querySelector('.campus-story');
 if (!reducedMotion.matches && 'IntersectionObserver' in window) {
-  const storyObserver = new IntersectionObserver((entries, observer) => {
-    if (!entries[0].isIntersecting) return;
-    campusStory.classList.add('is-in-view');
-    observer.disconnect();
-  }, { threshold: .3 });
-  storyObserver.observe(campusStory);
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('motion-visible');
+      if (entry.target.closest('.campus-story')) campusStory.classList.add('is-in-view');
+      observer.unobserve(entry.target);
+    }
+  }, { threshold: .12, rootMargin: '0px 0px -5% 0px' });
+  document.querySelectorAll('#overview-view [data-motion]').forEach((element) => revealObserver.observe(element));
+  document.documentElement.classList.add('motion-ready');
 } else {
   campusStory.classList.add('is-in-view');
 }
