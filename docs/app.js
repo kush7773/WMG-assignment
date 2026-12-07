@@ -2,7 +2,21 @@ document.documentElement.classList.add('js');
 
 const pagesDemo = location.hostname.endsWith('github.io') || new URLSearchParams(location.search).has('demo');
 const demoActor = { user_id: 2, display_name: 'Facilities Team', role: 'staff', department: 'WMG' };
-let demoCurrent = demoActor;
+// The preview has no server: demo accounts mirror the seeded admin, staff and viewer users, and the
+// signed-in account lives in sessionStorage so a reload keeps the same role.
+const demoPassword = 'Demo-Booking-2026!';
+const demoAccounts = {
+  admin: { user_id: 100, display_name: 'Site Administrator', role: 'admin', department: 'WMG' },
+  staff: demoActor,
+  viewer: { user_id: 102, display_name: 'Planning Office', role: 'viewer', department: 'WMG' },
+};
+let demoCurrent = (() => { try { return JSON.parse(sessionStorage.getItem('wmg-demo-actor')); } catch { return null; } })();
+function demoSignIn(actor) {
+  demoCurrent = actor;
+  try { if (actor) sessionStorage.setItem('wmg-demo-actor', JSON.stringify(actor)); else sessionStorage.removeItem('wmg-demo-actor'); } catch { /* Private mode: the role lasts until reload. */ }
+  return actor;
+}
+const demoError = (message, status) => Object.assign(new Error(message), { status });
 const demoDirectory = { departments: [{ department_id: 1, name: 'WMG' }, { department_id: 2, name: 'Computer Science' }, { department_id: 3, name: 'Physics' }], courses: [{ course_id: 1, name: 'Artificial Intelligence', department_id: 1 }, { course_id: 2, name: 'Computer Science', department_id: 2 }, { course_id: 3, name: 'Physics', department_id: 3 }] };
 const demoResources = [
   ['IMC Project Studio 01', 'Study room', 'WMG'], ['IMC Collaboration Suite', 'Study room', 'WMG'],
@@ -11,7 +25,7 @@ const demoResources = [
   ['WMG Academic Skills Suite', 'Support session', 'WMG'], ['NAIC Collaboration Studio', 'Group workspace', 'Computer Science'],
   ['EMB Focus Room 03', 'Study room', 'Physics']
 ].map(([resource_name, resource_type, department], index) => ({ resource_id: index + 1, resource_name, resource_type, department, active: true, booking_count: 9 - index }));
-const demoUsers = [{ user_id: 1, display_name: 'Amelia Hart', role: 'student', department: 'WMG', course: 'Artificial Intelligence', active: true }, demoActor];
+const demoUsers = [{ user_id: 1, display_name: 'Amelia Hart', role: 'student', department: 'WMG', course: 'Artificial Intelligence', active: true }, ...Object.values(demoAccounts).map((account) => ({ ...account, active: true }))];
 const demoBookings = [
   { booking_id: 128, resource_id: 3, resource_name: 'IDL Digital Workshop', user_id: 1, user_name: 'Amelia Hart', department: 'WMG', course: 'Artificial Intelligence', booking_date: '2026-12-01', start_time: '14:00', end_time: '15:00', reason: 'Collaborative study', status: 'confirmed' },
   { booking_id: 126, resource_id: 2, resource_name: 'IMC Collaboration Suite', user_id: 1, user_name: 'Amelia Hart', department: 'WMG', course: 'Artificial Intelligence', booking_date: '2026-12-01', start_time: '13:00', end_time: '14:00', reason: 'Project preparation', status: 'confirmed' },
@@ -147,17 +161,34 @@ async function api(path, options = {}) {
   if (pagesDemo) {
     const resourceMatch = path.match(/resource_id=(\d+)/);
     const resource = demoResources.find((item) => item.resource_id === Number(resourceMatch?.[1])) || demoResources[0];
-    if (path === '/api/session') return { actor: demoCurrent };
-    if (path === '/api/login') { demoCurrent = demoActor; return { actor: demoActor }; }
+    if (path === '/api/session') {
+      if (!demoCurrent) throw demoError('Please log in again.', 401);
+      return { actor: demoCurrent };
+    }
+    if (path === '/api/login') {
+      const { username, password } = JSON.parse(options.body || '{}');
+      const account = demoAccounts[String(username).trim().toLowerCase()];
+      if (!account || password !== demoPassword) throw demoError('Invalid username or password.', 401);
+      return { actor: demoSignIn(account) };
+    }
     if (path === '/api/directory') return demoDirectory;
-    if (path === '/api/register') { const body = JSON.parse(options.body); demoCurrent = { user_id: 50, display_name: body.display_name, role: 'student', department: 'WMG' }; return { actor: demoCurrent }; }
-    if (path === '/api/logout') return {};
+    if (path === '/api/register') { const body = JSON.parse(options.body); return { actor: demoSignIn({ user_id: 50, display_name: body.display_name, role: 'student', department: 'WMG' }) }; }
+    if (path === '/api/logout') { demoSignIn(null); return {}; }
     if (path === '/api/resources') return { resources: demoResources };
     if (path === '/api/users') return { users: demoUsers };
-    if (path.startsWith('/api/bookings')) return { bookings: demoCurrent.role === 'student' ? [] : demoBookings };
+    if (path.startsWith('/api/bookings')) return { bookings: ['student', 'viewer'].includes(demoCurrent?.role) ? [] : demoBookings };
     if (path.startsWith('/api/availability')) return { resource, date: new URLSearchParams(path.split('?')[1]).get('date') || localDate(), slots: Array.from({ length: 9 }, (_, index) => ({ start: `${String(index + 9).padStart(2, '0')}:00`, end: `${String(index + 10).padStart(2, '0')}:00`, available: ![0, 4].includes(index) })) };
     if (path.startsWith('/api/analytics')) return { summary: { total_bookings: 115, effective_bookings: 93, booked_hours: 93, cancellation_rate: .19 }, resources: demoResources.map((item, index) => ({ ...item, booking_count: Math.max(0, 18 - index * 2) })), departments: [{ department: 'WMG', booking_count: 37 }, { department: 'Computer Science', booking_count: 31 }, { department: 'Physics', booking_count: 25 }], hours: [{ hour: '09:00', booking_count: 34 }, { hour: '10:00', booking_count: 34 }, { hour: '14:00', booking_count: 17 }, { hour: '13:00', booking_count: 8 }], daily: Array.from({ length: 14 }, (_, index) => ({ date: localDate(new Date(Date.now() - (13 - index) * 86400000)), booking_count: 6 + (index % 3) })) };
-    if (path === '/api/audit') return { events: [] };
+    if (path === '/api/audit') {
+      if (demoCurrent?.role !== 'admin') throw demoError('Your role cannot perform this operation.', 403);
+      return { events: [
+        { event_id: 1, actor_id: 2, booking_id: 125, action: 'create', details: '{"resource_id": 1}', recorded_at: '2026-11-30 10:02:11' },
+        { event_id: 2, actor_id: 2, booking_id: 126, action: 'create', details: '{"resource_id": 2}', recorded_at: '2026-11-30 10:05:47' },
+        { event_id: 3, actor_id: 100, booking_id: 119, action: 'status', details: '{"from": "confirmed", "to": "cancelled"}', recorded_at: '2026-11-30 14:21:09' },
+        { event_id: 4, actor_id: 2, booking_id: 128, action: 'create', details: '{"resource_id": 3}', recorded_at: '2026-12-01 09:12:30' },
+        { event_id: 5, actor_id: 100, booking_id: 112, action: 'delete', details: '{}', recorded_at: '2026-12-01 16:40:02' },
+      ] };
+    }
   }
   const response = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options });
   let data;
