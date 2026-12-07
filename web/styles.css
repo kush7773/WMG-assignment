@@ -16,7 +16,7 @@ html,body{background:var(--bg)}
   --hover-tint:#1b12200a;--hover-line:#1b122052;--placeholder:#1b12207a;--focus:#43234b;--focus-ring:#43234b26;
   --grid-line:#2b163112;--dim-word:#1b122029;--glow:#d9f05e17;--flash:#eaf5c2;
   --chip-ok-bg:#e5f3c0;--chip-ok:#3d5410;--chip-done-bg:#e7e2f0;--chip-done:#4a3570;--chip-bad-bg:#f6e1dc;
-  --busy:#43234b;--free:#d9f05e8c;--bar:#43234b;--accent-hover:#e6f78c;
+  --busy:#43234b;--free:#d9f05e8c;--bar:#b5cf2a;--accent-hover:#e6f78c;
   --sk-a:#1b12200b;--sk-b:#1b12201c;--backdrop-opacity:.42;
   color-scheme:light;
   font-family:Manrope,"Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--ink);font-size:16px;
@@ -380,6 +380,7 @@ input::placeholder,textarea::placeholder{color:var(--placeholder)}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .metric{padding:1.25rem;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line)}
 .metric span{font-size:.82rem;color:var(--ink-3)}
+.metric strong span{font-size:inherit;color:inherit}
 .metric strong{display:block;margin-top:.6rem;font-size:clamp(2rem,3.4vw,3rem);font-weight:300;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
 .insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
 .insight{padding:1.25rem;border-radius:var(--r-l);background:var(--night);color:#fff}
@@ -614,7 +615,7 @@ html[data-theme="dark"]{
   --hover-tint:#ffffff0d;--hover-line:#ffffff40;--placeholder:#f2ede66b;--focus:#d9f05e;--focus-ring:#d9f05e33;
   --grid-line:#ffffff0a;--dim-word:#f2ede629;--glow:#d9f05e0d;--flash:#d9f05e24;
   --chip-ok-bg:#d9f05e1f;--chip-ok:#d9f05e;--chip-done-bg:#b69cdc26;--chip-done:#cdb8ef;--chip-bad-bg:#ff9a8c1f;
-  --busy:#5a3a66;--free:#d9f05e52;--bar:#b892c9;
+  --busy:#5a3a66;--free:#d9f05e52;--bar:#d9f05e;
   --sk-a:#ffffff08;--sk-b:#ffffff17;--backdrop-opacity:.26;
   color-scheme:dark;
 }
